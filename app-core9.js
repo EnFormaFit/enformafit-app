@@ -179,6 +179,9 @@ async function api(method,path,body,timeoutMs){
   if(_t)clearTimeout(_t);
   const d=await r.json();
   if(d&&d.offline)throw new Error('sin_conexion');
+  if(r.status===401&&path.indexOf('/api/auth/')!==0&&!_isPreview){
+    showLogin('Tu sesión ha caducado. Inicia sesión con tu usuario y contraseña.');
+  }
   if(!r.ok)throw new Error(d.error||String(r.status));
   return d;
 }
@@ -1066,6 +1069,9 @@ async function loadClienteData() {
     setTimeout(_postLoadRender, 2000); // red de seguridad si Railway tardó más
   } catch(e) {
     console.error('loadClienteData error:', e);
+    if(e&&(e.message==='Token inválido'||e.message==='Token requerido'||e.message==='401')){
+      throw e; // sesión no válida → que el caller lleve al login
+    }
     if(e.message==='sin_conexion'||!navigator.onLine){
       // Modo avión: usar datos cacheados en localStorage si existen
       console.log('[Offline] Usando datos cacheados de localStorage');
@@ -1076,11 +1082,27 @@ async function loadClienteData() {
     }
     // Limpiar localStorage para evitar que versiones antiguas del JS restauren datos de otro cliente.
     try { localStorage.removeItem('ef8'); } catch(_){}
+    if(!ST.u||!ST.u.nom) throw e; // sin datos del cliente nunca se enseña la app
   }
 }
 
 
+function showLogin(msg){
+  _tk=null;
+  try{localStorage.removeItem('ef_tk');}catch(_){}
+  var app=document.getElementById('app');if(app)app.classList.remove('on');
+  var lw=document.getElementById('lw');if(lw)lw.style.display='flex';
+  var errEl=document.getElementById('lerr');
+  if(errEl&&msg){errEl.textContent=msg;errEl.style.display='block';}
+  var btn=document.querySelector('.lbtn');if(btn)btn.textContent='Entrar →';
+}
+
 function showApp(){
+  // Nunca enseñar la app (ni datos de demostración) sin una sesión real
+  if(!_tk||!ST.u||!ST.u.nom){
+    showLogin(_tk?'No hemos podido cargar tu cuenta. Inicia sesión con tu usuario y contraseña.':'');
+    return;
+  }
   document.getElementById('lw').style.display='none';
   document.getElementById('app').classList.add('on');
   document.getElementById('avbtn').textContent=ST.u.init||'?';
@@ -1122,15 +1144,14 @@ window.addEventListener('DOMContentLoaded',async()=>{
     }catch(e){
       if(e.message==='sin_conexion'||!navigator.onLine){
         // Sin red pero hay token y datos locales: mostrar app en modo avión
-        if(ST&&ST.u&&ST.u.nombre){
+        if(ST&&ST.u&&ST.u.nom){
           ST.semVer=ST.u.semana||1;
           showApp();
           _updateOfflineBanner&&_updateOfflineBanner();
           return;
         }
       }
-      _tk=null;
-      localStorage.removeItem('ef_tk');
+      showLogin('Tu sesión ha caducado. Inicia sesión con tu usuario y contraseña.');
     }
   }
 });
