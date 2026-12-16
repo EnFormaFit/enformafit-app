@@ -202,7 +202,7 @@ async function doLogin(){
     await loadClienteData();
     showApp();
   }catch(err){
-    errEl.textContent=err.message.includes('Credenciales')||err.message==='401'?'Email o contraseña incorrectos':err.message;
+    errEl.textContent=err.message.includes('Credenciales')||err.message==='401'?'Email o contraseña incorrectos':(err.message==='sin_conexion'?'No se puede conectar con el servidor desde esta red. Prueba con WiFi u otra conexión. Si sigue igual, abre enformafit.github.io/enformafit-app/diagnostico.html y envía la captura a tu entrenador.':err.message);
     errEl.style.display='block';
     if(btn)btn.textContent='Entrar →';
   }

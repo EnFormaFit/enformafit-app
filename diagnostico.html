@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnFormaFit · Diagnóstico de conexión</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:18px;background:#f4f6fb;color:#0D1F45}
+  h1{font-size:19px;margin:0 0 4px}
+  p.s{font-size:13px;color:#5b6786;margin:0 0 14px}
+  .row{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:9px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .ic{font-size:18px;line-height:1.2;width:22px;text-align:center}
+  .t{font-weight:700;font-size:14px}
+  .d{font-size:12.5px;color:#5b6786;margin-top:2px;word-break:break-word}
+  button{width:100%;padding:13px;border:0;border-radius:12px;background:#0D1F45;color:#fff;font-size:15px;font-weight:700;margin-top:6px}
+  #res{font-size:12px;white-space:pre-wrap;background:#fff;border-radius:12px;padding:12px;margin-top:10px;display:none}
+</style>
+</head>
+<body>
+<h1>Diagnóstico de conexión</h1>
+<p class="s">Hazlo con los <b>datos móviles</b> (WiFi apagado). Tarda unos 15 segundos. Al final envía una captura de pantalla a tu entrenador.</p>
+<div id="list"></div>
+<button id="go" onclick="run()">Repetir prueba</button>
+<button id="cp" style="background:#16a34a" onclick="copiar()">Copiar resultado</button>
+<div id="res"></div>
+<script>
+var API='https://enformafit-backend-production.up.railway.app';
+var out=[];
+function row(ic,t,d){
+  var l=document.getElementById('list');
+  var e=document.createElement('div');e.className='row';
+  e.innerHTML='<div class="ic">'+ic+'</div><div><div class="t"></div><div class="d"></div></div>';
+  e.querySelector('.t').textContent=t;e.querySelector('.d').textContent=d||'';
+  l.appendChild(e);out.push((ic==='✅'?'OK  ':ic==='❌'?'FALLA ':'INFO ')+t+(d?' — '+d:''));
+  return e;
+}
+function tmo(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
+async function timed(fn){var t=Date.now();try{var r=await fn();return {ok:true,ms:Date.now()-t,r:r}}catch(e){return {ok:false,ms:Date.now()-t,e:(e&&e.name||'Error')+': '+(e&&e.message||'')}}}
+
+async function run(){
+  document.getElementById('list').innerHTML='';out=[];
+  row('ℹ️','Fecha y hora',new Date().toLocaleString('es-ES'));
+  row('ℹ️','Navegador',navigator.userAgent);
+  row('ℹ️','Conexión del navegador',(navigator.onLine?'online':'OFFLINE')+(navigator.connection?(' · tipo '+(navigator.connection.effectiveType||'?')+(navigator.connection.saveData?' · ahorro de datos ACTIVADO':'')):''));
+
+  // 1. Operadora / IP
+  var ip=await timed(async function(){var r=await fetch('https://ipapi.co/json/?_='+Date.now(),{signal:tmo(10000),cache:'no-store'});return r.json()});
+  if(ip.ok&&ip.r&&ip.r.ip){row('ℹ️','Operadora e IP',(ip.r.org||'?')+' · '+ip.r.ip+' · '+(ip.r.country_name||''))}
+  else row('❌','No se pudo averiguar la operadora',ip.e||'sin respuesta');
+
+  // 2. Esta página (GitHub Pages)
+  row('✅','La app (GitHub Pages) carga','Estás viendo esta página, así que ese servidor responde.');
+
+  // 3. Backend
+  var be=await timed(async function(){
+    var r=await fetch(API+'/api/version?_='+Date.now(),{signal:tmo(12000),cache:'no-store'});
+    var j=null;try{j=await r.json()}catch(_){}
+    return {status:r.status,j:j}
+  });
+  if(be.ok&&be.r.status===200&&be.r.j&&be.r.j.v)row('✅','Servidor de EnFormaFit responde',be.ms+' ms · HTTP 200');
+  else if(be.ok&&be.r.j&&be.r.j.offline)row('❌','Servidor de EnFormaFit NO alcanzable','La app no pudo conectar (offline) · '+be.ms+' ms');
+  else if(be.ok)row('❌','Servidor responde con error','HTTP '+be.r.status+' · '+be.ms+' ms');
+  else row('❌','Servidor de EnFormaFit NO alcanzable',be.e+' · '+be.ms+' ms');
+
+  // 4. Referencias: Cloudflare y otro host cualquiera
+  var cf=await timed(function(){return fetch('https://www.cloudflare.com/cdn-cgi/trace?_='+Date.now(),{mode:'no-cors',signal:tmo(10000),cache:'no-store'})});
+  row(cf.ok?'✅':'❌','Prueba Cloudflare (referencia)',cf.ok?(cf.ms+' ms'):cf.e);
+  var gh=await timed(function(){return fetch('https://api.github.com/zen?_='+Date.now(),{signal:tmo(10000),cache:'no-store'})});
+  row(gh.ok?'✅':'❌','Prueba GitHub API (referencia)',gh.ok?(gh.ms+' ms'):gh.e);
+  var gg=await timed(function(){return fetch('https://www.gstatic.com/generate_204?_='+Date.now(),{mode:'no-cors',signal:tmo(10000),cache:'no-store'})});
+  row(gg.ok?'✅':'❌','Prueba Google (referencia)',gg.ok?(gg.ms+' ms'):gg.e);
+  var res=document.getElementById('res');res.style.display='block';res.textContent=out.join('\n');
+}
+function copiar(){
+  var t=out.join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert('Copiado. Pégalo en un mensaje a tu entrenador.')},function(){})}
+}
+run();
+</script>
+</body>
+</html>
