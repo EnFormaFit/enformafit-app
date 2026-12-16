@@ -1087,9 +1087,9 @@ async function loadClienteData() {
 }
 
 
-function showLogin(msg){
-  _tk=null;
-  try{localStorage.removeItem('ef_tk');}catch(_){}
+function showLogin(msg,keepToken){
+  // keepToken: fallo de red/carga (el token puede seguir siendo válido); si no, sesión inválida → se borra
+  if(!keepToken){_tk=null;try{localStorage.removeItem('ef_tk');}catch(_){}}
   var app=document.getElementById('app');if(app)app.classList.remove('on');
   var lw=document.getElementById('lw');if(lw)lw.style.display='flex';
   var errEl=document.getElementById('lerr');
@@ -1100,7 +1100,7 @@ function showLogin(msg){
 function showApp(){
   // Nunca enseñar la app (ni datos de demostración) sin una sesión real
   if(!_tk||!ST.u||!ST.u.nom){
-    showLogin(_tk?'No hemos podido cargar tu cuenta. Inicia sesión con tu usuario y contraseña.':'');
+    showLogin(_tk?'No hemos podido cargar tu cuenta (revisa tu conexión). Recarga la página o inicia sesión con tu usuario y contraseña.':'',!!_tk);
     return;
   }
   document.getElementById('lw').style.display='none';
@@ -1151,7 +1151,13 @@ window.addEventListener('DOMContentLoaded',async()=>{
           return;
         }
       }
-      showLogin('Tu sesión ha caducado. Inicia sesión con tu usuario y contraseña.');
+      var _m=(e&&e.message)||'';
+      if(_m==='Token inválido'||_m==='Token requerido'||_m==='401'||_m.indexOf('sesión inválida')>=0){
+        showLogin('Tu sesión ha caducado. Inicia sesión con tu usuario y contraseña.');
+      } else {
+        // Fallo de red o del servidor: el token puede seguir siendo válido, no se borra
+        showLogin('No hemos podido cargar tu cuenta (revisa tu conexión). Recarga la página o inicia sesión con tu usuario y contraseña.',true);
+      }
     }
   }
 });
