@@ -591,6 +591,11 @@ async function loadClienteData() {
     const nom = perfil.nombre.split(' ')[0];
     const init = nom[0];
     ST.u.nom = nom;
+    ST.u.id = perfil.id || '';
+    ST.u.entrenadorId = perfil.entrenador_id || '';
+    ST.u.email = perfil.email || '';
+    ST.u.nombreCompleto = perfil.nombre || '';
+    ST.u.telefono = perfil.telefono || '';
     ST.u.init = init.toUpperCase();
     ST.u.tipo = perfil.tipo === '1a1' ? 'uno' : 'programa';
     ST.u.dob = perfil.fecha_nacimiento ? perfil.fecha_nacimiento.split('T')[0] : '';
@@ -1086,6 +1091,38 @@ async function loadClienteData() {
   }
 }
 
+
+// ── Calendario de llamada de revisión (GoHighLevel) ─────────────────────────
+// Solo clientes 1:1 (tipo 'uno') del entrenador 'gerard', en las revisiones 3/7/11.
+// INTERRUPTOR: mientras todos=false solo lo ven los ids de 'pruebas' o quien abra
+// la app con ?calrev=1 (o localStorage calrev=1). Para abrirlo a todos: todos:true.
+const CAL_REV={
+  url:'https://link.digitaltodoenuno.com/widget/booking/YRq5h4EJi9opSfPwnaO3',
+  entrenador:'gerard',
+  semanas:[3,7,11],
+  whatsapp:'',   // número de Gerard solo dígitos con prefijo (ej. 34600123456). Vacío = sin botón de WhatsApp
+  todos:false,
+  pruebas:[]
+};
+function calRevVisible(rs){
+  try{
+    if(!CAL_REV.url||!ST.u)return false;
+    if(ST.u.tipo!=='uno')return false;                        // Programa nunca
+    if(ST.u.entrenadorId!==CAL_REV.entrenador)return false;   // solo Gerard
+    if(CAL_REV.semanas.indexOf(rs)<0)return false;            // solo S3/S7/S11
+    if(CAL_REV.todos)return true;
+    if(CAL_REV.pruebas.indexOf(ST.u.id)>=0)return true;
+    if(new URLSearchParams(location.search).get('calrev')==='1')return true;
+    return localStorage.getItem('calrev')==='1';
+  }catch(_){return false;}
+}
+function calRevUrl(){
+  const nc=(ST.u.nombreCompleto||'').trim().split(/\s+/);
+  const q=[['first_name',nc[0]||''],['last_name',nc.slice(1).join(' ')],['email',ST.u.email||''],['phone',ST.u.telefono||'']]
+    .filter(function(p){return p[1];})
+    .map(function(p){return p[0]+'='+encodeURIComponent(p[1]);}).join('&');
+  return CAL_REV.url+(q?(CAL_REV.url.indexOf('?')<0?'?':'&')+q:'');
+}
 
 function showLogin(msg,keepToken){
   // keepToken: fallo de red/carga (el token puede seguir siendo válido); si no, sesión inválida → se borra
