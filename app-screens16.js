@@ -1392,8 +1392,23 @@ function calRevBlock(rs){
       ¿No te cuadra ninguna de las fechas disponibles? Escribe a tu entrenador por WhatsApp y lo buscamos juntos.
       ${wa?'<br>'+wa:''}
     </div>
-    <iframe src="${calRevUrl()}" title="Agenda tu llamada de revisión" loading="lazy" style="width:100%;min-height:760px;border:0;border-radius:10px;background:#fff" scrolling="yes"></iframe>
+    <iframe src="${calRevUrl()}" title="Agenda tu llamada de revisión" loading="eager" style="width:100%;min-height:760px;border:0;border-radius:10px;background:#fff" scrolling="yes"></iframe>
   </div>`;
+}
+
+// Calienta el calendario en segundo plano en cuanto el cliente entra en el formulario de revisión,
+// para que al llegar al último paso ya tenga scripts y recursos en caché del navegador.
+let _calWarm=false;
+function calRevWarm(rs){
+  try{
+    if(_calWarm||typeof calRevVisible!=='function'||!calRevVisible(rs))return;
+    _calWarm=true;
+    const f=document.createElement('iframe');
+    f.src=calRevUrl();f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    f.style.cssText='position:absolute;left:-9999px;top:0;width:360px;height:700px;border:0;opacity:0;pointer-events:none';
+    document.body.appendChild(f);
+    setTimeout(function(){try{f.remove();}catch(e){}},90000);
+  }catch(e){}
 }
 
 function renderRevision(){
@@ -1678,6 +1693,7 @@ function renderRevision(){
     </div>`;
   }
 
+  calRevWarm(nextRev);
   return histH+`<div class="card" id="rev-actual">
     <div class="ch"><h2>📋 Revisión Semana ${nextRev}</h2><span class="badge bnr">Pendiente</span></div>
     <div class="cb">
