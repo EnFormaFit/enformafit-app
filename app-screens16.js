@@ -1374,7 +1374,14 @@ const BODY_B64='iVBORw0KGgoAAAANSUhEUgAAALQAAAF4CAYAAAD9kNNJAAABGWlDQ1BJQ0MgUHJv
 
 // Bloque "Agenda tu llamada de revisión" (solo si calRevVisible; si no, devuelve '' y la revisión queda igual)
 function calRevBlock(rs){
-  if(typeof calRevVisible!=='function'||!calRevVisible(rs))return '';
+  if(typeof calRevVisible!=='function'||!calRevVisible(rs)){
+    try{
+      if(new URLSearchParams(location.search).get('caldebug')==='1'){
+        return '<div style="background:#fee2e2;border:1px solid #ef4444;border-radius:10px;padding:10px;margin:12px 0;font-size:12px;word-break:break-all">Calendario oculto · tipo='+ST.u.tipo+' · entrenadorId=\''+(ST.u.entrenadorId||'')+'\' (debe ser '+CAL_REV.entrenador+') · semana rev='+rs+' (debe ser 3, 7 u 11) · todos='+CAL_REV.todos+'</div>';
+      }
+    }catch(e){}
+    return '';
+  }
   const wa=CAL_REV.whatsapp
     ?`<a href="https://wa.me/${CAL_REV.whatsapp}?text=${encodeURIComponent('Hola Gerard, no me cuadra ninguna de las fechas para la llamada de revisión.')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:9px 14px;background:#25D366;color:#fff;border-radius:10px;font-weight:700;font-size:13px;text-decoration:none">💬 Escribir a Gerard por WhatsApp</a>`
     :'';
