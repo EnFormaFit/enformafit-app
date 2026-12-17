@@ -1100,7 +1100,7 @@ const CAL_REV={
   url:'https://link.digitaltodoenuno.com/widget/booking/YRq5h4EJi9opSfPwnaO3',
   entrenador:'gerard',
   semanas:[3,7,11],
-  whatsapp:'',   // número de Gerard solo dígitos con prefijo (ej. 34600123456). Vacío = sin botón de WhatsApp
+  whatsapp:'34629233116',   // WhatsApp de Gerard (solo dígitos con prefijo). Vacío = sin botón
   todos:false,
   pruebas:[]
 };
