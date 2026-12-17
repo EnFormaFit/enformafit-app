@@ -1101,7 +1101,7 @@ const CAL_REV={
   entrenador:'gerard',
   semanas:[3,7,11],
   whatsapp:'34629233116',   // WhatsApp de Gerard (solo dígitos con prefijo). Vacío = sin botón
-  todos:false,
+  todos:true,
   pruebas:[]
 };
 function calRevVisible(rs){
