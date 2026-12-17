@@ -1426,8 +1426,8 @@ function renderRevision(){
     // Habilitaciones manuales (el entrenador reabre una revisión fuera de plazo): nombre normalizado -> semanas
     try{
       const _n=((ST.u.nombreCompleto||ST.u.nom||'')+'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-      const _ex={'daniel vicente':[11]};
-      for(const k in _ex){if(_n.indexOf(k)===0&&_ex[k].indexOf(rs)>=0)return true;}
+      const _ex=[{palabras:['daniel','vicente'],semanas:[11]}];
+      for(const e of _ex){if(e.palabras.every(w=>_n.indexOf(w)>=0)&&e.semanas.indexOf(rs)>=0)return true;}
     }catch(e){}
     const d=new Date(inicioBloque);
     d.setHours(12,0,0,0);
