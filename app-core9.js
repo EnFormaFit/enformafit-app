@@ -96,7 +96,7 @@ function S(s){
   if(s==='entreno' && ST.histEnt && DIAS) {
     restoreEjStatesFromHistEnt(ST.semVer||ST.u.semana||1);
   }
-  if(s==='progreso'&&_tk&&!ST._revAllLoaded){
+  if((s==='progreso'||s==='revision')&&_tk&&!ST._revAllLoaded){
     ST._revAllLoaded=true;
     api('GET','/api/entreno/revisiones/all').then(function(rows){
       if(rows&&rows.length){
