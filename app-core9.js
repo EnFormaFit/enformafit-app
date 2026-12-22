@@ -46,6 +46,7 @@ function save(){
   nutTab:ST.nutTab,nutDay:ST.nutDay,pesosOpen:ST.pesosOpen,
   fotosOpen:ST.fotosOpen,listaCheck:ST.listaCheck,
   u_lesiones:ST.u.lesiones,u_dob:ST.u.dob,
+  bloqueId:(ST.p&&ST.p.bloqueId)||'',
 }))}catch(e){}}
 
 function load(){if(_isPreview)return; // skip localStorage for panel preview sessions
@@ -78,6 +79,7 @@ try{
   if(d.listaCheck)ST.listaCheck=d.listaCheck;
   if(d.u_lesiones!==undefined)ST.u.lesiones=d.u_lesiones;
   if(d.u_dob)ST.u.dob=d.u_dob;
+  if(d.bloqueId&&ST.p)ST.p.bloqueId=d.bloqueId;
 }catch(e){}
   // Ensure new ST keys exist after loading from localStorage
   if(ST.checkIns===undefined)ST.checkIns=null;
@@ -626,6 +628,16 @@ async function loadClienteData() {
       ST.medidasIni = {};
       ST._revAllLoaded = false;
     }
+    else if(!prevBloqueId && ST.p.numeroBloque > 1){
+      // Caché anterior a este arreglo (no guardaba el bloque): limpiar UNA vez lo derivado del servidor
+      // (historial de revisiones y medidas), que puede ser del bloque anterior. No toca borradores de revisión.
+      try{
+        if(localStorage.getItem('ef_blqclean') !== ST.p.bloqueId){
+          ST.revHistorial = {}; ST.medidasIni = {}; ST._revAllLoaded = false;
+          localStorage.setItem('ef_blqclean', ST.p.bloqueId);
+        }
+      }catch(e){}
+    }
     ST.p.fechaInicio = plan.fecha_inicio || null;
     ST.u.semana = plan.semana_actual !== undefined ? plan.semana_actual : 1;
     // Auto-reset check-in when calendar week changes (every Sunday a new window opens)
@@ -705,9 +717,10 @@ async function loadClienteData() {
     // Medidas y fotos S0 — cargar en revHistorial[0] para que aparezcan en Progreso y Revisión
     ST.medidasS0 = plan.medidas_s0 || {};
     const fotosS0 = plan.fotos_s0 || {};
-    if (Object.keys(fotosS0).length > 0) {
-      if (!ST.revHistorial) ST.revHistorial = {};
-      if (!ST.revHistorial[0]) ST.revHistorial[0] = { fotos: {}, medidas: {} };
+    if (!ST.revHistorial) ST.revHistorial = {};
+    delete ST.revHistorial[0]; // la S0 del bloque actual (propia o heredada de la S11/S12 anterior) llega siempre del servidor
+    if (Object.keys(fotosS0).length > 0 || Object.keys(ST.medidasS0).length > 0) {
+      ST.revHistorial[0] = { fotos: {}, medidas: {} };
       // fotosS0 format from BD: { frente: url, perfil_d: url, perfil_i: url, espalda: url }
       // App expects: { rev_0: url, rev_1: url, rev_2: url, rev_3: url }
       const POSE_MAP = { frente: 0, perfil_d: 1, perfil_i: 2, espalda: 3 };
