@@ -556,8 +556,10 @@ async function loadClienteData() {
   var _menuGuardadoSnapshot = {};
   var _ejStatesSnapshot = {};
   var _ciSnapshot = null;
+  var _snapBloqueId = '';
   try {
     var _snap = JSON.parse(localStorage.getItem('ef8')||'{}');
+    _snapBloqueId = _snap.bloqueId || '';
     if (_snap.menuGuardado) _menuGuardadoSnapshot = _snap.menuGuardado;
     if (_snap.ejStates) { _menuGuardadoSnapshot._ejStates = _snap.ejStates; _ejStatesSnapshot = _snap.ejStates; }
     // Restaurar ci parcial desde localStorage si existe y la versión del cache es actual
@@ -1001,7 +1003,9 @@ async function loadClienteData() {
     } else {
       try {
         var _lsSnap2 = JSON.parse(localStorage.getItem('ef8')||'{}');
-        if (_lsSnap2.ejStates && Object.keys(_lsSnap2.ejStates).length > 0) {
+        // Registros guardados en el móvil de OTRO bloque (misma semana, distinto bloque) no se mezclan en el bloque actual
+        var _cacheDeEsteBloque = (ST.p.numeroBloque || 1) <= 1 || (_snapBloqueId && _snapBloqueId === ST.p.bloqueId);
+        if (_cacheDeEsteBloque && _lsSnap2.ejStates && Object.keys(_lsSnap2.ejStates).length > 0) {
           // Merge: localStorage has priority for kg/reps/rir, BUT only same semana
           var _semActualMerge = ST.semVer || ST.u.semana || 1;
           Object.keys(_lsSnap2.ejStates).forEach(function(k) {
@@ -1028,6 +1032,7 @@ async function loadClienteData() {
     // Merge localStorage snapshot back into ST.ejStates
     // This restores rir and other user values that BD restore may have cleared
     try {
+      if ((ST.p.numeroBloque || 1) <= 1 || (_snapBloqueId && _snapBloqueId === ST.p.bloqueId)) {
       if (_ejStatesSnapshot && Object.keys(_ejStatesSnapshot).length > 0) {
         var _semActualSnap = ST.semVer || ST.u.semana || 1;
         Object.keys(_ejStatesSnapshot).forEach(function(k) {
@@ -1048,6 +1053,7 @@ async function loadClienteData() {
             if (snapS.done && semCoincideSnap) cur.done = true;
           });
         });
+      }
       }
     } catch(eMerge) {}
 
