@@ -1,6 +1,6 @@
 // EnFormaFit Service Worker — modo avión
 // Versión del cache (cambiar para forzar actualización)
-const CACHE_NAME = 'ef-v20261222c';
+const CACHE_NAME = 'ef-v20261224a';
 // Solo cacheamos index.html — los JS/CSS se cachean dinámicamente con sus ?v= params
 const STATIC_ASSETS = [
   '/',
