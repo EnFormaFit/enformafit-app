@@ -1981,6 +1981,7 @@ async function _doEnviarRev(){
     toast('Subiendo fotos... (1/4)','');
     // 1. Subir cada foto a Cloudinary via /upload-foto (con fallback a b64 si falla)
     let cloudinaryOk=true;
+    const _fotoProb=[];
     for(let i=0;i<4;i++){
       const b64=fotosB64['rev_'+i];
       if(b64){
@@ -1993,6 +1994,7 @@ async function _doEnviarRev(){
             fotoUrls['rev_'+i]=r.url;
           } else {
             console.warn('[Cloudinary] foto',i,'no devolvió URL http, usando b64');
+            _fotoProb.push('p'+i+':sin_url');calLog('foto_error','pose '+i+' sin URL · '+Math.round((b64.length||0)/1024)+'KB');
             // Solo guardar b64 como fallback si no es demasiado grande (>3MB en b64 = >2.25MB imagen)
             if(b64&&b64.length<4*1024*1024){fotoUrls['rev_'+i]=b64;}
             cloudinaryOk=false;
@@ -2002,9 +2004,11 @@ async function _doEnviarRev(){
           if(e.message&&e.message.toLowerCase().includes('grande')){
             console.warn('[Cloudinary] foto',i,'demasiado grande para guardar en DB — omitiendo');
             toast('Foto '+(i+1)+' demasiado grande. Desactiva ProRAW en Ajustes > Cámara.','rj');
+            _fotoProb.push('p'+i+':grande');calLog('foto_error','pose '+i+' grande · '+(e.message||'')+' · '+Math.round((b64.length||0)/1024)+'KB');
           } else {
             // Fallback: guardar b64 solo si es pequeño
             console.warn('[Cloudinary] Error foto',i,e.message||e,'→ fallback b64');
+            _fotoProb.push('p'+i+':'+(e.message||'error'));calLog('foto_error','pose '+i+' · '+(e.message||e)+' · '+Math.round((b64.length||0)/1024)+'KB · '+(b64.length<4*1024*1024?'guardada_b64':'descartada'));
             if(b64&&b64.length<4*1024*1024){fotoUrls['rev_'+i]=b64;}
           }
           cloudinaryOk=false;
@@ -2024,7 +2028,12 @@ async function _doEnviarRev(){
       });
       ST.rev.done=true;
       save();
-      toast('Revisión S'+nextRev+' enviada ✓','vd');
+      if(_fotoProb.length){
+        calLog('envio_con_fallos_foto',_fotoProb.join(' | '));
+        toast('⚠️ Revisión enviada, pero '+_fotoProb.length+' foto(s) no se subieron bien. Avisa a tu entrenador.','rj');
+      }else{
+        toast('Revisión S'+nextRev+' enviada ✓','vd');
+      }
       render();
     } catch(e) {
       var msg=e&&e.message?e.message:'Error desconocido';
