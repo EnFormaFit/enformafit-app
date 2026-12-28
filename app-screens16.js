@@ -1375,6 +1375,10 @@ const BODY_B64='iVBORw0KGgoAAAANSUhEUgAAALQAAAF4CAYAAAD9kNNJAAABGWlDQ1BJQ0MgUHJv
 
 // ── Control de que la llamada se ha agendado antes de enviar la revisión ──────
 let _calRevRs=null;
+function calLog(evento,detalle){
+  try{if(!_tk)return;api('POST','/api/entreno/cal-evento',{semana:_calRevRs,evento:evento,detalle:String(detalle||'').slice(0,500),app_ver:(typeof APP_VER!=='undefined'?APP_VER:'')+'/'+(window._efBuild||'')}).catch(function(){});}catch(_){}
+}
+var _calMsgN=0;
 function _calKey(rs){return 'ef_calok_'+((ST.u&&ST.u.id)||'')+'_'+rs;}
 function calRevAgendada(rs){try{return localStorage.getItem(_calKey(rs))==='1';}catch(e){return false;}}
 function calRevMarcar(rs,v){
@@ -1390,7 +1394,8 @@ window.addEventListener('message',function(e){
     if(_calRevRs==null)return;
     if(!/digitaltodoenuno\.com|leadconnectorhq\.com|msgsndr\.com|gohighlevel\.com/i.test(e.origin||''))return;
     var d=typeof e.data==='string'?e.data:JSON.stringify(e.data||'');
-    if(/booking[-_ ]?complete|appointment[-_ ]?(booked|created|confirmed)|booking[-_ ]?(success|confirmed)|"booked"/i.test(d))calRevMarcar(_calRevRs,true);
+    if(_calMsgN<8){_calMsgN++;calLog('msg_widget',d.slice(0,300));}
+    if(/booking[-_ ]?complete|appointment[-_ ]?(booked|created|confirmed)|booking[-_ ]?(success|confirmed)|"booked"/i.test(d)){calRevMarcar(_calRevRs,true);calLog('reserva_detectada',d.slice(0,200));}
   }catch(_){}
 });
 // Aviso antes de enviar si no consta la reserva. Devuelve true si hay que parar el envío.
@@ -1405,11 +1410,11 @@ function calRevConfirmarEnvio(onEnviar){
     +'<button id="calc-volver" class="btn btnp" style="width:100%;margin-bottom:8px">Volver a agendar</button>'
     +'<button id="calc-ya" class="btn btno" style="width:100%;margin-bottom:8px">Ya la agendé, enviar</button>'
     +'<button id="calc-sin" class="btn btno" style="width:100%">Enviar sin agendar</button></div>';
-  document.body.appendChild(ov);
+  document.body.appendChild(ov);calLog('aviso_mostrado','sin reserva detectada');
   function cerrar(){ov.remove();}
-  ov.querySelector('#calc-volver').onclick=function(){cerrar();var c=document.getElementById('cal-rev');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});};
-  ov.querySelector('#calc-ya').onclick=function(){calRevMarcar(rs,true);cerrar();onEnviar();};
-  ov.querySelector('#calc-sin').onclick=function(){cerrar();onEnviar();};
+  ov.querySelector('#calc-volver').onclick=function(){calLog('aviso_volver','');cerrar();var c=document.getElementById('cal-rev');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});};
+  ov.querySelector('#calc-ya').onclick=function(){calLog('aviso_ya_agendada','');calRevMarcar(rs,true);cerrar();onEnviar();};
+  ov.querySelector('#calc-sin').onclick=function(){calLog('aviso_enviar_sin_agendar','');cerrar();onEnviar();};
   return true;
 }
 
@@ -1426,7 +1431,7 @@ function calRevBlock(rs){
   const wa=CAL_REV.whatsapp
     ?`<a href="https://wa.me/${CAL_REV.whatsapp}?text=${encodeURIComponent('Hola Gerard, no me cuadra ninguna de las fechas para la llamada de revisión.')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:9px 14px;background:#25D366;color:#fff;border-radius:10px;font-weight:700;font-size:13px;text-decoration:none">💬 Escribir a Gerard por WhatsApp</a>`
     :'';
-  _calRevRs=rs;
+  _calRevRs=rs;if(!window._calShown||window._calShown!==rs){window._calShown=rs;calLog('calendario_mostrado',calRevAgendada(rs)?'ya_marcada':'no_marcada');}
   return `<div id="cal-rev" style="margin:18px 0 16px">
     <div style="font-size:15px;font-weight:800;margin-bottom:4px">📞 Agenda tu llamada de revisión con Gerard</div>
     <div style="font-size:12px;color:var(--t3);margin-bottom:10px">Puedes enviar tu revisión aunque no reserves ahora.</div>
@@ -1946,6 +1951,7 @@ function enviarRev(){
 }
 
 async function _doEnviarRev(){
+  try{calLog('envio_revision',calRevAgendada(_calRevRs)?'con_reserva_detectada':'sin_reserva_detectada');}catch(_){}
   const {semana,tipo,inicioBloque}=ST.u;
   const revSems=tipo==='programa'?[4,8,12]:[3,7,11];
   const nextRevStrict=revSems.find(s=>s>=semana)||revSems[revSems.length-1];
