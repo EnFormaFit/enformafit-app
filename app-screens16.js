@@ -2030,7 +2030,19 @@ async function _doEnviarRev(){
       save();
       if(_fotoProb.length){
         calLog('envio_con_fallos_foto',_fotoProb.join(' | '));
-        toast('⚠️ Revisión enviada, pero '+_fotoProb.length+' foto(s) no se subieron bien. Avisa a tu entrenador.','rj');
+        toast('⚠️ Revisión enviada, pero '+_fotoProb.length+' foto(s) no se subieron bien.','rj');
+        try{
+          var _ov=document.createElement('div');
+          _ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px';
+          var _det=_fotoProb.map(function(x){return String(x).replace(/</g,'&lt;');}).join('<br>');
+          _ov.innerHTML='<div style="background:#fff;color:#1a2540;border-radius:14px;padding:18px;max-width:380px;width:100%">'
+            +'<div style="font-size:17px;font-weight:800;margin-bottom:8px">⚠️ Algunas fotos no se han subido bien</div>'
+            +'<div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">Tu revisión se ha enviado, pero '+_fotoProb.length+' foto(s) han fallado.<br><b>Haz una captura de esta pantalla y mándasela a tu entrenador</b> para que lo solucionemos.</div>'
+            +'<div style="font-size:11.5px;background:#f1f4f9;border-radius:8px;padding:8px;margin-bottom:12px;word-break:break-all">'+(ST.u&&ST.u.nombreCompleto?String(ST.u.nombreCompleto).replace(/</g,'&lt;'):'')+' · S'+nextRev+' · '+new Date().toLocaleString('es-ES')+'<br>'+_det+'<br>'+(navigator.userAgent||'').slice(0,90)+'</div>'
+            +'<button class="btn btnp" style="width:100%" id="fotoerr-ok">Entendido</button></div>';
+          document.body.appendChild(_ov);
+          _ov.querySelector('#fotoerr-ok').onclick=function(){_ov.remove();};
+        }catch(_){}
       }else{
         toast('Revisión S'+nextRev+' enviada ✓','vd');
       }
